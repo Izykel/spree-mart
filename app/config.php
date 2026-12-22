@@ -20,4 +20,12 @@ return [
     ],
 
     'upload_max_bytes' => 2 * 1024 * 1024,
+
+    // Card payments through Paystack (https://dashboard.paystack.com > Settings > API Keys).
+    // Set PAYSTACK_SECRET_KEY on the server; card checkout stays hidden until it is set.
+    // Use your sk_test_ key while testing. Charging in USD must be enabled on your Paystack account.
+    'paystack' => [
+        'secret_key' => getenv('PAYSTACK_SECRET_KEY') ?: '',
+        'currency'   => getenv('PAYSTACK_CURRENCY') ?: 'USD',
+    ],
 ];

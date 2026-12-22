@@ -16,7 +16,7 @@ require __DIR__ . '/partials/header.php';
         <div class="hero-main">
             <span class="eyebrow">The holiday edit · up to 20% off</span>
             <h1>Big sprees, <em>small prices.</em></h1>
-            <p>The new iPhone 18 Pro, MacBooks, fine diamonds and solid gold, delivered insured to your door. Pay when it arrives.</p>
+            <p>The new iPhone 18 Pro, MacBooks, fine diamonds and solid gold, delivered insured to your door. Pay securely by card or bank transfer.</p>
             <div class="hero-cta">
                 <a class="btn btn-primary btn-lg" href="<?= e(url('shop.php')) ?>">Start shopping <?= icon('arrow-right', 'icon icon-sm') ?></a>
                 <a class="btn btn-ghost btn-lg" href="<?= e(url('shop.php', ['flash' => 1])) ?>"><?= icon('bolt', 'icon icon-sm') ?> Flash deals</a>

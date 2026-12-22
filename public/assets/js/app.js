@@ -105,6 +105,18 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   );
 
+  // Copy bank account numbers
+  document.querySelectorAll("[data-copy]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy);
+        const label = btn.lastChild.textContent;
+        btn.lastChild.textContent = " Copied";
+        setTimeout(() => (btn.lastChild.textContent = label), 1600);
+      } catch { /* clipboard blocked: the number is still visible to copy by hand */ }
+    })
+  );
+
   // Confirm destructive actions
   document.querySelectorAll("[data-confirm]").forEach((form) =>
     form.addEventListener("submit", (e) => {

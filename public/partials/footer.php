@@ -3,7 +3,7 @@
 <section class="perks">
     <div class="container perks-row">
         <div class="perk"><?= icon('truck') ?><div><strong>Fast delivery</strong><span>To your door or a pickup station</span></div></div>
-        <div class="perk"><?= icon('shield') ?><div><strong>Pay on delivery</strong><span>Cash or transfer when it arrives</span></div></div>
+        <div class="perk"><?= icon('shield') ?><div><strong>Secure payment</strong><span>Card or bank transfer</span></div></div>
         <div class="perk"><?= icon('refresh') ?><div><strong>Easy returns</strong><span>7 days to change your mind</span></div></div>
         <div class="perk"><?= icon('headset') ?><div><strong>Real support</strong><span>Mon–Sat, 8am–8pm</span></div></div>
     </div>

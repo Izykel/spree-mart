@@ -12,7 +12,7 @@ date_default_timezone_set('Africa/Lagos');
 // Browser security headers: no embedding in other sites' frames, no MIME guessing,
 // no full URLs leaked to other sites, and no camera/mic/location access.
 if (PHP_SAPI !== 'cli') {
-    header("Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
+    header("Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; object-src 'none'");
     header('X-Frame-Options: DENY');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -33,6 +33,7 @@ session_start();
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/cart.php';
+require __DIR__ . '/payments.php';
 
 /** Shared PDO connection (created on first use). */
 function db(): PDO

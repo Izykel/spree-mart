@@ -5,7 +5,7 @@ CREATE DATABASE IF NOT EXISTS spreemart CHARACTER SET utf8mb4 COLLATE utf8mb4_un
 USE spreemart;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS login_attempts, order_items, orders, products, categories, users;
+DROP TABLE IF EXISTS bank_accounts, login_attempts, order_items, orders, products, categories, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE users (
@@ -58,6 +58,10 @@ CREATE TABLE orders (
     delivery_fee    INT UNSIGNED NOT NULL,
     total           INT UNSIGNED NOT NULL,
     status          ENUM('pending','processing','shipped','delivered','cancelled') NOT NULL DEFAULT 'pending',
+    payment_method  ENUM('card','bank_transfer') NOT NULL DEFAULT 'bank_transfer',
+    payment_status  ENUM('unpaid','awaiting_confirmation','paid') NOT NULL DEFAULT 'unpaid',
+    payment_reference VARCHAR(64) NULL UNIQUE,  -- latest card payment reference (Paystack)
+    paid_at         TIMESTAMP NULL,
     created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT  -- keep sales records
 ) ENGINE=InnoDB;
@@ -72,6 +76,17 @@ CREATE TABLE order_items (
     quantity   INT UNSIGNED NOT NULL,
     CONSTRAINT fk_items_order   FOREIGN KEY (order_id)   REFERENCES orders(id)   ON DELETE CASCADE,
     CONSTRAINT fk_items_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Accounts customers pay into by bank transfer; managed from Admin > Bank accounts
+CREATE TABLE bank_accounts (
+    id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    bank_name      VARCHAR(120) NOT NULL,
+    account_name   VARCHAR(160) NOT NULL,
+    account_number VARCHAR(40)  NOT NULL,
+    details        VARCHAR(255) NULL,           -- e.g. SWIFT/routing code or currency
+    is_active      TINYINT(1) NOT NULL DEFAULT 1,
+    created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
 -- Failed sign-ins, used to slow down password guessing (old rows are pruned automatically)

@@ -125,7 +125,7 @@ require __DIR__ . '/partials/header.php';
             <div class="divider"></div>
             <div class="delivery-opt">
                 <span class="ico"><?= icon('shield') ?></span>
-                <div><strong>Pay on delivery</strong><span>Cash or bank transfer when your order arrives</span></div>
+                <div><strong>Secure payment</strong><span>Pay by card on Paystack or by bank transfer</span></div>
             </div>
             <div class="delivery-opt">
                 <span class="ico"><?= icon('refresh') ?></span>

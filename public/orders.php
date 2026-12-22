@@ -41,6 +41,7 @@ require __DIR__ . '/partials/header.php';
                             <div class="hint">Placed <?= e(date('j M Y, g:ia', strtotime($o['created_at']))) ?> · <?= array_sum(array_column($its, 'quantity')) ?> item(s)</div>
                         </div>
                         <span class="pill <?= $statusPill[$o['status']] ?>"><?= e(status_label($o['status'])) ?></span>
+                        <?php if ($o['payment_status'] !== 'paid' && $o['status'] !== 'cancelled'): ?><span class="pill <?= payment_status_pill($o['payment_status']) ?>"><?= $o['payment_status'] === 'unpaid' ? 'Payment due' : 'Confirming payment' ?></span><?php endif; ?>
                     </div>
                     <div class="order-top">
                         <div class="order-thumbs">

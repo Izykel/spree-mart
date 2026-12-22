@@ -20,6 +20,8 @@ $form = [
     'state'     => input('state', 'Lagos'),
     'delivery'  => input('delivery', 'door'),
 ];
+$methods = available_payment_methods();
+$form['payment'] = input('payment', $methods[0] ?? '');
 if (!in_array($form['delivery'], ['door', 'pickup'], true)) {
     $form['delivery'] = 'door';
 }
@@ -32,6 +34,7 @@ if (is_post()) {
     if (mb_strlen($form['address']) < 5) $errors['address'] = 'Enter a street address.';
     if (mb_strlen($form['city']) < 2) $errors['city'] = 'Enter a city or area.';
     if (!in_array($form['state'], $states, true)) $errors['state'] = 'Choose a state.';
+    if (!in_array($form['payment'], $methods, true)) $errors['payment'] = 'Choose how you’d like to pay.';
 
     if (!$errors) {
         $pdo = db();
@@ -51,10 +54,10 @@ if (is_post()) {
             }
             $fee = delivery_fee($form['delivery'], $subtotal);
 
-            $pdo->prepare('INSERT INTO orders (user_id, full_name, phone, address, city, state, delivery_method, subtotal, delivery_fee, total)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            $pdo->prepare('INSERT INTO orders (user_id, full_name, phone, address, city, state, delivery_method, payment_method, subtotal, delivery_fee, total)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                 ->execute([$user['id'], $form['full_name'], $form['phone'], $form['address'], $form['city'], $form['state'],
-                    $form['delivery'], $subtotal, $fee, $subtotal + $fee]);
+                    $form['delivery'], $form['payment'], $subtotal, $fee, $subtotal + $fee]);
             $orderId = (int) $pdo->lastInsertId();
 
             $addItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, name, image, price, quantity) VALUES (?, ?, ?, ?, ?, ?)');
@@ -65,6 +68,17 @@ if (is_post()) {
             }
             $pdo->commit();
             cart_clear();
+
+            if ($form['payment'] === 'card') {
+                // Send the customer to Paystack's secure page; they come back to paystack-callback.php
+                try {
+                    $order = $pdo->query('SELECT * FROM orders WHERE id = ' . $orderId)->fetch();
+                    header('Location: ' . start_card_payment($order, $user['email']));
+                    exit;
+                } catch (RuntimeException $ex) {
+                    flash('error', 'Your order is saved, but we couldn’t open the card payment page. Use “Pay now” below to try again.');
+                }
+            }
             redirect('order.php', ['id' => $orderId, 'placed' => 1]);
         } catch (PDOException $ex) {
             // Database trouble (e.g. a lock timeout): log the details, show the shopper something human
@@ -138,11 +152,28 @@ $field = function (string $name, string $label, string $type = 'text', string $e
 
             <section class="card checkout-card">
                 <h2 class="step-title"><span class="step-num">3</span> Payment</h2>
-                <label class="radio-card">
-                    <input type="radio" name="payment" value="pod" checked>
-                    <span class="ico"><?= icon('shield') ?></span>
-                    <span><strong>Pay on delivery</strong><span>Pay with cash or bank transfer when your order arrives.</span></span>
-                </label>
+                <?php if (!$methods): ?>
+                    <div class="alert alert-error"><?= icon('x', 'icon icon-sm') ?> Online payment isn’t set up yet, so orders can’t be placed right now. Please check back soon.</div>
+                <?php else: ?>
+                <div class="radio-cards">
+                    <?php if (in_array('card', $methods, true)): ?>
+                    <label class="radio-card">
+                        <input type="radio" name="payment" value="card" <?= $form['payment'] === 'card' ? 'checked' : '' ?>>
+                        <span class="ico"><?= icon('card') ?></span>
+                        <span><strong>Debit or credit card</strong><span>Visa, Mastercard and more, on Paystack’s secure page.</span></span>
+                    </label>
+                    <?php endif; ?>
+                    <?php if (in_array('bank_transfer', $methods, true)): ?>
+                    <label class="radio-card">
+                        <input type="radio" name="payment" value="bank_transfer" <?= $form['payment'] === 'bank_transfer' ? 'checked' : '' ?>>
+                        <span class="ico"><?= icon('bank') ?></span>
+                        <span><strong>Bank transfer</strong><span>We’ll show our account details after you place the order.</span></span>
+                    </label>
+                    <?php endif; ?>
+                </div>
+                <?php if (isset($errors['payment'])): ?><span class="field-error"><?= e($errors['payment']) ?></span><?php endif; ?>
+                <p class="hint"><?= icon('shield', 'icon icon-sm') ?> We never see or store your card number.</p>
+                <?php endif; ?>
             </section>
         </div>
 
@@ -159,8 +190,8 @@ $field = function (string $name, string $label, string $type = 'text', string $e
             <div class="sum-row"><span>Subtotal</span><span><?= money($cart['subtotal']) ?></span></div>
             <div class="sum-row"><span>Delivery</span><span data-fee><?= $fee ? money($fee) : 'Free' ?></span></div>
             <div class="sum-row total"><span>Total</span><span data-total><?= money($cart['subtotal'] + $fee) ?></span></div>
-            <button class="btn btn-primary btn-block btn-lg" type="submit">Place order</button>
-            <p class="hint" style="text-align:center">No payment now. You pay when your order arrives.</p>
+            <button class="btn btn-primary btn-block btn-lg" type="submit" <?= $methods ? '' : 'disabled' ?>>Place order</button>
+            <p class="hint" style="text-align:center">Card payments open on Paystack’s secure page. Bank transfers are confirmed by our team.</p>
         </aside>
     </form>
 </div>

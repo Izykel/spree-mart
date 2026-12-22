@@ -13,7 +13,7 @@ $q = is_string($q) ? $q : '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e(($pageTitle ?? '') !== '' ? $pageTitle . ' · SpreeMart' : 'SpreeMart · Big sprees, small prices') ?></title>
-    <meta name="description" content="SpreeMart: phones, appliances and everyday essentials at great prices, delivered fast with pay on delivery.">
+    <meta name="description" content="SpreeMart: phones, appliances and everyday essentials at great prices, delivered fast. Pay securely by card or bank transfer.">
     <link rel="icon" href="<?= e(url('assets/img/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@ $q = is_string($q) ? $q : '';
 <div class="announce">
     <div class="container announce-row">
         <span><?= icon('truck', 'icon icon-sm') ?> Free door delivery on orders over <?= money(config('delivery')['free_threshold']) ?></span>
-        <span class="hide-sm"><?= icon('shield', 'icon icon-sm') ?> Pay on delivery, nationwide</span>
+        <span class="hide-sm"><?= icon('shield', 'icon icon-sm') ?> Secure card &amp; bank transfer</span>
         <span class="hide-sm"><?= icon('refresh', 'icon icon-sm') ?> 7-day easy returns</span>
     </div>
 </div>

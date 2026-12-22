@@ -6,7 +6,8 @@ $stats = db()->query("SELECT
     (SELECT COUNT(*) FROM products) AS products,
     (SELECT COUNT(*) FROM products WHERE stock <= 5) AS low_stock,
     (SELECT COUNT(*) FROM orders) AS orders,
-    (SELECT COALESCE(SUM(total), 0) FROM orders WHERE status <> 'cancelled') AS revenue")->fetch();
+    (SELECT COALESCE(SUM(total), 0) FROM orders WHERE status <> 'cancelled' AND payment_status = 'paid') AS revenue,
+    (SELECT COUNT(*) FROM orders WHERE payment_status = 'awaiting_confirmation' AND status <> 'cancelled') AS to_confirm")->fetch();
 
 $products = db()->query('SELECT p.*, c.name AS category_name FROM products p
                          LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.id DESC')->fetchAll();
@@ -25,8 +26,8 @@ require __DIR__ . '/../partials/header.php';
         </div>
 
         <div class="stats">
-            <div class="card stat"><span>Revenue</span><strong><?= money((int) $stats['revenue']) ?></strong></div>
-            <div class="card stat"><span>Orders</span><strong><?= (int) $stats['orders'] ?></strong></div>
+            <div class="card stat"><span>Revenue (paid)</span><strong><?= money((int) $stats['revenue']) ?></strong></div>
+            <a class="card stat" href="<?= e(url('admin/orders.php')) ?>"><span>Orders<?= $stats['to_confirm'] ? ' · ' . (int) $stats['to_confirm'] . ' to confirm' : '' ?></span><strong style="<?= $stats['to_confirm'] ? 'color:var(--brand)' : '' ?>"><?= (int) $stats['orders'] ?></strong></a>
             <div class="card stat"><span>Products</span><strong><?= (int) $stats['products'] ?></strong></div>
             <div class="card stat"><span>Low stock (≤5)</span><strong style="<?= $stats['low_stock'] ? 'color:var(--brand)' : '' ?>"><?= (int) $stats['low_stock'] ?></strong></div>
         </div>

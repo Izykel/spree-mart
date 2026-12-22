@@ -118,7 +118,7 @@ require __DIR__ . '/partials/header.php';
                 <div class="sum-row total"><span>Total</span><span><?= money($cart['subtotal']) ?></span></div>
                 <a class="btn btn-primary btn-block btn-lg" href="<?= e(url('checkout.php')) ?>">Checkout <?= icon('arrow-right', 'icon icon-sm') ?></a>
                 <a class="btn btn-ghost btn-block" href="<?= e(url('shop.php')) ?>">Continue shopping</a>
-                <p class="hint" style="text-align:center"><?= icon('shield', 'icon icon-xs') ?> Pay on delivery · 7-day returns</p>
+                <p class="hint" style="text-align:center"><?= icon('shield', 'icon icon-xs') ?> Secure card or bank transfer · 7-day returns</p>
             </aside>
         </div>
     <?php endif; ?>

@@ -5,6 +5,18 @@ require_admin();
 $statuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 $finalStatuses = ['delivered', 'cancelled'];
 
+if (is_post() && input('action') === 'mark_paid') {
+    verify_csrf();
+    $stmt = db()->prepare('SELECT payment_method FROM orders WHERE id = ?');
+    $stmt->execute([(int) input('id')]);
+    $method = $stmt->fetchColumn();
+    if ($method !== false) {
+        mark_order_paid((int) input('id'), $method);
+        flash('success', 'Payment confirmed.');
+    }
+    redirect('admin/orders.php');
+}
+
 if (is_post()) {
     verify_csrf();
     $status = input('status');
@@ -33,7 +45,10 @@ if (is_post()) {
                     ->execute([(int) input('id')]);
             }
             $pdo->commit();
-            flash('success', $status === 'cancelled' ? 'Order cancelled and its items returned to stock.' : 'Order status updated.');
+            $wasPaid = $pdo->query('SELECT payment_status FROM orders WHERE id = ' . (int) input('id'))->fetchColumn() === 'paid';
+            flash('success', $status === 'cancelled'
+                ? 'Order cancelled and its items returned to stock.' . ($wasPaid ? ' It was already paid, so remember to refund the customer.' : '')
+                : 'Order status updated.');
         }
     }
     redirect('admin/orders.php');
@@ -58,7 +73,7 @@ require __DIR__ . '/../partials/header.php';
             <?php else: ?>
             <div class="table-wrap">
                 <table class="data">
-                    <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Update</th></tr></thead>
+                    <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Update</th></tr></thead>
                     <tbody>
                     <?php foreach ($orders as $o): ?>
                         <tr>
@@ -67,6 +82,17 @@ require __DIR__ . '/../partials/header.php';
                             <td><strong><?= e($o['full_name']) ?></strong><div class="hint"><?= e($o['email']) ?> · <?= e($o['city']) ?>, <?= e($o['state']) ?></div></td>
                             <td><?= (int) $o['items'] ?></td>
                             <td><strong><?= money((int) $o['total']) ?></strong></td>
+                            <td>
+                                <span class="pill <?= payment_status_pill($o['payment_status']) ?>"><?= e(payment_status_label($o['payment_status'])) ?></span>
+                                <div class="hint"><?= e(payment_method_label($o['payment_method'])) ?></div>
+                                <?php if ($o['payment_status'] !== 'paid' && $o['status'] !== 'cancelled'): ?>
+                                    <form method="post" data-confirm="Mark order #<?= order_number($o) ?> as paid? Only do this once the money is in your account.">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="mark_paid"><input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
+                                        <button class="btn btn-ghost btn-sm" type="submit" style="margin-top:6px"><?= icon('check', 'icon icon-sm') ?> Mark paid</button>
+                                    </form>
+                                <?php endif; ?>
+                            </td>
                             <td><span class="pill <?= $statusPill[$o['status']] ?>"><?= e(status_label($o['status'])) ?></span></td>
                             <td>
                                 <?php if (in_array($o['status'], $finalStatuses, true)): ?>

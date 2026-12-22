@@ -607,3 +607,18 @@ table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
   .flash-head { padding: 14px 16px; }
   .flash-body { padding: 12px; }
 }
+
+/* ---------------------------------------------------------------- payments */
+.mono { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; letter-spacing: .04em; }
+.pay-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bank-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.bank-box { display: grid; gap: 6px; padding: 18px; border-radius: 18px; border: 1.5px solid var(--line);
+  background: linear-gradient(160deg, #fff 55%, var(--brand-50)); position: relative; overflow: hidden; }
+.bank-box::after { content: ""; position: absolute; inset: 0 0 auto auto; width: 90px; height: 90px; border-radius: 50%;
+  background: var(--grad); opacity: .12; transform: translate(35%, -35%); }
+.bank-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--brand-600); font-size: 13.5px; }
+.bank-number { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.bank-number strong { font-size: 20px; color: var(--ink); }
+.buy-row form { display: contents; }
+a.stat { color: inherit; transition: border-color .15s; }
+a.stat:hover { border-color: var(--line-2); }
