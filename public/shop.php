@@ -91,7 +91,7 @@ require __DIR__ . '/partials/header.php';
     <div class="shop-layout">
         <aside class="card filters" aria-label="Filters">
             <div>
-                <h3>Category</h3>
+                <h2>Category</h2>
                 <div class="filter-list">
                     <a href="<?= e($link(['category' => ''])) ?>" class="<?= !$category ? 'active' : '' ?>">All <span><?= array_sum($counts) ?></span></a>
                     <?php foreach (categories() as $c): ?>
@@ -102,7 +102,7 @@ require __DIR__ . '/partials/header.php';
                 </div>
             </div>
             <div>
-                <h3>Show</h3>
+                <h2>Show</h2>
                 <div class="filter-list">
                     <a href="<?= e($link(['flash' => $flashOnly ? '' : 1])) ?>" class="<?= $flashOnly ? 'active' : '' ?>">Flash sale items</a>
                     <a href="<?= e($link(['instock' => $inStock ? '' : 1])) ?>" class="<?= $inStock ? 'active' : '' ?>">In stock only</a>

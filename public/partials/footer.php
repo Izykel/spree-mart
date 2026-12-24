@@ -19,7 +19,7 @@
             <p>Big sprees, small prices. Phones, appliances and everyday essentials delivered across Nigeria.</p>
         </div>
         <div>
-            <h4>Shop</h4>
+            <h2>Shop</h2>
             <a href="<?= e(url('shop.php')) ?>">All products</a>
             <a href="<?= e(url('shop.php', ['flash' => 1])) ?>">Flash sales</a>
             <?php foreach (array_slice(categories(), 0, 3) as $cat): ?>
@@ -27,13 +27,13 @@
             <?php endforeach; ?>
         </div>
         <div>
-            <h4>Account</h4>
+            <h2>Account</h2>
             <a href="<?= e(url('orders.php')) ?>">My orders</a>
             <a href="<?= e(url('cart.php')) ?>">Cart</a>
             <a href="<?= e(url('login.php')) ?>">Sign in</a>
         </div>
         <div>
-            <h4>Help</h4>
+            <h2>Help</h2>
             <span>Delivery in 1–5 working days</span>
             <span>Pickup from <?= money(config('delivery')['pickup']) ?></span>
             <span>Returns within 7 days</span>

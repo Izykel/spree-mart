@@ -113,7 +113,7 @@ require __DIR__ . '/../partials/header.php';
     <?php require __DIR__ . '/_nav.php'; ?>
     <div class="admin-main">
         <div class="admin-head">
-            <div><span class="eyebrow">Admin</span><h1><?= $product ? 'Edit product' : 'Add a product' ?></h1></div>
+            <div><h1><?= $product ? 'Edit product' : 'Add a product' ?></h1></div>
             <?php if ($product): ?><a class="btn btn-ghost" href="<?= e(url('product.php', ['slug' => $product['slug']])) ?>">View in store</a><?php endif; ?>
         </div>
 

@@ -21,7 +21,7 @@ require __DIR__ . '/../partials/header.php';
     <?php require __DIR__ . '/_nav.php'; ?>
     <div class="admin-main">
         <div class="admin-head">
-            <div><span class="eyebrow">Admin</span><h1>Products</h1></div>
+            <div><h1>Products</h1></div>
             <a class="btn btn-primary" href="<?= e(url('admin/product.php')) ?>"><?= icon('plus', 'icon icon-sm') ?> Add product</a>
         </div>
 

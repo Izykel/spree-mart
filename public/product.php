@@ -55,7 +55,7 @@ require __DIR__ . '/partials/header.php';
 
         <div class="card pdp-info">
             <div>
-                <?php if ($p['brand']): ?><span class="product-brand"><?= e($p['brand']) ?></span><?php endif; ?>
+                
                 <h1><?= e($p['name']) ?></h1>
             </div>
             <div class="pdp-meta">
@@ -106,14 +106,14 @@ require __DIR__ . '/partials/header.php';
             <?php if ($p['description']): ?>
                 <div class="divider"></div>
                 <div class="desc">
-                    <h3>About this product</h3>
+                    <h2>About this product</h2>
                     <p><?= nl2br(e($p['description'])) ?></p>
                 </div>
             <?php endif; ?>
         </div>
 
         <aside class="card delivery-card">
-            <h3>Delivery &amp; returns</h3>
+            <h2>Delivery &amp; returns</h2>
             <div class="delivery-opt">
                 <span class="ico"><?= icon('truck') ?></span>
                 <div><strong>Door delivery</strong><span><?= money($fee['door']) ?> · free over <?= money($fee['free_threshold']) ?><br>Arrives <?= e($eta) ?></span></div>
@@ -160,7 +160,7 @@ require __DIR__ . '/partials/header.php';
 
     <?php if ($related): ?>
     <section class="section" style="padding-inline:0">
-        <div class="section-head"><div><span class="eyebrow">You may also like</span><h2>Related products</h2></div></div>
+        <div class="section-head"><div><h2>You may also like</h2></div></div>
         <div class="grid-products">
             <?php foreach ($related as $r) echo product_card($r); ?>
         </div>

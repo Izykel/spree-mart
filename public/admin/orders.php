@@ -66,7 +66,7 @@ require __DIR__ . '/../partials/header.php';
 <div class="container admin-shell">
     <?php require __DIR__ . '/_nav.php'; ?>
     <div class="admin-main">
-        <div class="admin-head"><div><span class="eyebrow">Admin</span><h1>Orders</h1></div></div>
+        <div class="admin-head"><div><h1>Orders</h1></div></div>
         <div class="card table-card">
             <?php if (!$orders): ?>
                 <div class="empty"><div class="empty-icon"><?= icon('package') ?></div><h3>No orders yet</h3><p>Orders will appear here as customers check out.</p></div>

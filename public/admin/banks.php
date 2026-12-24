@@ -74,7 +74,7 @@ require __DIR__ . '/../partials/header.php';
     <?php require __DIR__ . '/_nav.php'; ?>
     <div class="admin-main">
         <div class="admin-head">
-            <div><span class="eyebrow">Admin</span><h1>Bank accounts</h1>
+            <div><h1>Bank accounts</h1>
                 <p class="muted">Customers who choose bank transfer see every active account below, with their order number to use as the reference.</p></div>
         </div>
 

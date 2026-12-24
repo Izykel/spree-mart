@@ -14,9 +14,8 @@ require __DIR__ . '/partials/header.php';
 <section class="hero container">
     <div class="hero-grid">
         <div class="hero-main">
-            <span class="eyebrow">The holiday edit · up to 20% off</span>
             <h1>Big sprees, <em>small prices.</em></h1>
-            <p>The new iPhone 18 Pro, MacBooks, fine diamonds and solid gold, delivered insured to your door. Pay securely by card or bank transfer.</p>
+            <p>The holiday edit is on, with up to 20% off the new iPhone 18 Pro, MacBooks, fine diamonds and solid gold, delivered insured to your door. Pay securely by card or bank transfer.</p>
             <div class="hero-cta">
                 <a class="btn btn-primary btn-lg" href="<?= e(url('shop.php')) ?>">Start shopping <?= icon('arrow-right', 'icon icon-sm') ?></a>
                 <a class="btn btn-ghost btn-lg" href="<?= e(url('shop.php', ['flash' => 1])) ?>"><?= icon('bolt', 'icon icon-sm') ?> Flash deals</a>
@@ -35,7 +34,7 @@ require __DIR__ . '/partials/header.php';
         <div class="hero-side">
             <a class="promo-tile tile-peach" href="<?= e(url('shop.php', ['category' => 'phones-tablets'])) ?>">
                 <div>
-                    <h3>iPhone 18 Pro is here</h3>
+                    <h2>iPhone 18 Pro is here</h2>
                     <p>Now in Cosmic Orange, from $1,199</p>
                 </div>
                 <span class="link-arrow">Shop iPhone <?= icon('arrow-right', 'icon icon-sm') ?></span>
@@ -43,7 +42,7 @@ require __DIR__ . '/partials/header.php';
             </a>
             <a class="promo-tile tile-mint" href="<?= e(url('shop.php', ['category' => 'jewelry-gold'])) ?>">
                 <div>
-                    <h3>Say yes in style</h3>
+                    <h2>Say yes in style</h2>
                     <p>Certified diamonds and 18k gold, insured delivery</p>
                 </div>
                 <span class="link-arrow">Shop fine jewelry <?= icon('arrow-right', 'icon icon-sm') ?></span>
@@ -55,7 +54,7 @@ require __DIR__ . '/partials/header.php';
 
 <section class="section container">
     <div class="section-head">
-        <div><span class="eyebrow">Browse</span><h2>Shop by category</h2></div>
+        <div><h2>Shop by category</h2></div>
         <a class="link" href="<?= e(url('shop.php')) ?>">View all</a>
     </div>
     <div class="cat-rail">
@@ -95,7 +94,7 @@ require __DIR__ . '/partials/header.php';
 
 <section class="section container">
     <div class="section-head">
-        <div><span class="eyebrow">The premium edit</span><h2>Most loved right now</h2><p>Our highest-rated pieces, from flagship tech to fine jewelry.</p></div>
+        <div><h2>Most loved right now</h2><p>Our highest-rated pieces, from flagship tech to fine jewelry.</p></div>
         <a class="link" href="<?= e(url('shop.php')) ?>">See all</a>
     </div>
     <?php if ($latest): ?>
