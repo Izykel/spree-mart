@@ -43,11 +43,22 @@ if (is_post()) {
                 $pdo->prepare('UPDATE products p JOIN order_items i ON i.product_id = p.id
                                SET p.stock = p.stock + i.quantity WHERE i.order_id = ?')
                     ->execute([(int) input('id')]);
+                $pdo->prepare('UPDATE product_variants v JOIN order_items i ON i.variant_id = v.id
+                               SET v.stock = v.stock + i.quantity WHERE i.order_id = ?')
+                    ->execute([(int) input('id')]);
+                // Trade-in credit spent on this order can be used again
+                $pdo->prepare("UPDATE trade_ins SET status = 'approved', order_id = NULL WHERE order_id = ? AND status = 'applied'")
+                    ->execute([(int) input('id')]);
             }
             $pdo->commit();
+            if ($status === 'cancelled') {
+                $ids = $pdo->prepare('SELECT DISTINCT product_id FROM order_items WHERE order_id = ? AND variant_id IS NOT NULL');
+                $ids->execute([(int) input('id')]);
+                foreach ($ids->fetchAll(PDO::FETCH_COLUMN) as $pid) sync_product_from_variants((int) $pid);
+            }
             $wasPaid = $pdo->query('SELECT payment_status FROM orders WHERE id = ' . (int) input('id'))->fetchColumn() === 'paid';
             flash('success', $status === 'cancelled'
-                ? 'Order cancelled and its items returned to stock.' . ($wasPaid ? ' It was already paid, so remember to refund the customer.' : '')
+                ? 'Order cancelled, its items returned to stock and any trade-in credit released.' . ($wasPaid ? ' It was already paid, so remember to refund the customer.' : '')
                 : 'Order status updated.');
         }
     }

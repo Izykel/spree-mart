@@ -38,6 +38,14 @@ function icon(string $name, string $class = 'icon'): string
         'bank'     => '<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
         'copy'     => '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
         'sparkle'  => '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+        'gamepad'  => '<path d="M7 7h10a5 5 0 0 1 4.8 6.4l-.9 3.1a2.6 2.6 0 0 1-4.5.9L14.6 15H9.4l-1.8 2.4a2.6 2.6 0 0 1-4.5-.9l-.9-3.1A5 5 0 0 1 7 7Z"/><path d="M8 10v3M6.5 11.5h3M15.5 11h.01M17.5 13h.01"/>',
+        'glass'    => '<path d="M7 3h10l-.6 6.2A4.4 4.4 0 0 1 12 13a4.4 4.4 0 0 1-4.4-3.8Z"/><path d="M12 13v8M8 21h8M7.4 7h9.2"/>',
+        'pulse'    => '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
+        'gift'     => '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M12 8v13M12 8S10.5 3 7.8 3.5C5.5 4 6.3 8 12 8Zm0 0s1.5-5 4.2-4.5C18.5 4 17.7 8 12 8Z"/>',
+        'book'     => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 21H20v-3"/>',
+        'gem'      => '<path d="M6 3h12l3 6-9 12L3 9Z"/><path d="M3 9h18M9 3l3 6 3-6M12 9v12"/>',
+        'shuffle'  => '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+        'swap'     => '<path d="M7 4 3 8l4 4M3 8h13a5 5 0 0 1 5 5M17 20l4-4-4-4M21 16H8a5 5 0 0 1-5-5"/>',
     ];
     $body = $paths[$name] ?? '';
     return '<svg class="' . e($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $body . '</svg>';

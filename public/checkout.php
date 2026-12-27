@@ -8,16 +8,16 @@ if (!$cart['lines']) {
     redirect('cart.php');
 }
 
-$states = ['Abia', 'Abuja (FCT)', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River',
-    'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi',
-    'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
+$states = nigeria_states();
+$tradeIns = available_trade_ins((int) $user['id']);
 
 $form = [
     'full_name' => input('full_name', $user['name']),
     'phone'     => input('phone', $user['phone']),
     'address'   => input('address'),
     'city'      => input('city'),
-    'state'     => input('state', 'Lagos'),
+    'state'     => input('state', delivery_state()),
+    'trade_in'  => input('trade_in'),
     'delivery'  => input('delivery', 'door'),
 ];
 $methods = available_payment_methods();
@@ -35,6 +35,12 @@ if (is_post()) {
     if (mb_strlen($form['city']) < 2) $errors['city'] = 'Enter a city or area.';
     if (!in_array($form['state'], $states, true)) $errors['state'] = 'Choose a state.';
     if (!in_array($form['payment'], $methods, true)) $errors['payment'] = 'Choose how you’d like to pay.';
+    $tradeIn = null;
+    foreach ($tradeIns as $t) {
+        if ((string) $t['id'] === $form['trade_in']) $tradeIn = $t;
+    }
+    if ($form['trade_in'] !== '' && !$tradeIn) $errors['trade_in'] = 'That trade-in credit is no longer available.';
+    elseif ($tradeIn && (int) $tradeIn['offer'] > $cart['subtotal']) $errors['trade_in'] = 'Add items worth at least ' . money((int) $tradeIn['offer']) . ' to use this credit.';
 
     if (!$errors) {
         $pdo = db();
@@ -42,32 +48,69 @@ if (is_post()) {
             $pdo->beginTransaction();
             $subtotal = 0;
             $items = [];
-            $lock = $pdo->prepare('SELECT * FROM products WHERE id = ? FOR UPDATE');
-            foreach (cart_raw() as $pid => $qty) {
-                $lock->execute([$pid]);
-                $p = $lock->fetch();
-                if (!$p || (int) $p['stock'] < $qty) {
-                    throw new RuntimeException(($p['name'] ?? 'An item') . ' no longer has enough stock.');
+            $lockProduct = $pdo->prepare('SELECT * FROM products WHERE id = ? FOR UPDATE');
+            $lockVariant = $pdo->prepare('SELECT * FROM product_variants WHERE id = ? AND product_id = ? FOR UPDATE');
+            foreach (cart_raw() as $key => $qty) {
+                [$pid, $vid] = cart_parse_key($key);
+                $lockProduct->execute([$pid]);
+                $p = $lockProduct->fetch();
+                $v = null;
+                if ($p && $vid) {
+                    $lockVariant->execute([$vid, $pid]);
+                    $v = $lockVariant->fetch() ?: null;
                 }
-                $subtotal += $qty * (int) $p['price'];
-                $items[] = [$p, $qty];
+                $stock = $v ? (int) $v['stock'] : (int) ($p['stock'] ?? 0);
+                if (!$p || ($vid && !$v) || $stock < $qty) {
+                    throw new RuntimeException(($p['name'] ?? 'An item') . ($v ? ' (' . variant_label($v) . ')' : '') . ' no longer has enough stock.');
+                }
+                $price = $v ? (int) $v['price'] : (int) $p['price'];
+                $subtotal += $qty * $price;
+                $items[] = [$p, $v, $qty, $price];
             }
             $fee = delivery_fee($form['delivery'], $subtotal);
 
-            $pdo->prepare('INSERT INTO orders (user_id, full_name, phone, address, city, state, delivery_method, payment_method, subtotal, delivery_fee, total)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            // Trade-in credit: lock it so it can only be spent once
+            $credit = 0;
+            if ($tradeIn) {
+                $lockTrade = $pdo->prepare("SELECT * FROM trade_ins WHERE id = ? AND user_id = ? AND status = 'approved' FOR UPDATE");
+                $lockTrade->execute([$tradeIn['id'], $user['id']]);
+                $t = $lockTrade->fetch();
+                if (!$t || (int) $t['offer'] > $subtotal) {
+                    throw new RuntimeException('Your trade-in credit could not be applied.');
+                }
+                $credit = (int) $t['offer'];
+            }
+            $total = $subtotal + $fee - $credit;
+
+            $pdo->prepare('INSERT INTO orders (user_id, full_name, phone, address, city, state, delivery_method, payment_method, subtotal, delivery_fee, trade_in_credit, total)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
                 ->execute([$user['id'], $form['full_name'], $form['phone'], $form['address'], $form['city'], $form['state'],
-                    $form['delivery'], $form['payment'], $subtotal, $fee, $subtotal + $fee]);
+                    $form['delivery'], $form['payment'], $subtotal, $fee, $credit, $total]);
             $orderId = (int) $pdo->lastInsertId();
 
-            $addItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, name, image, price, quantity) VALUES (?, ?, ?, ?, ?, ?)');
+            $addItem = $pdo->prepare('INSERT INTO order_items (order_id, product_id, variant_id, name, variant_label, image, price, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
             $takeStock = $pdo->prepare('UPDATE products SET stock = stock - ? WHERE id = ?');
-            foreach ($items as [$p, $qty]) {
-                $addItem->execute([$orderId, $p['id'], $p['name'], $p['image'], $p['price'], $qty]);
+            $takeVariantStock = $pdo->prepare('UPDATE product_variants SET stock = stock - ? WHERE id = ?');
+            foreach ($items as [$p, $v, $qty, $price]) {
+                $addItem->execute([$orderId, $p['id'], $v['id'] ?? null, $p['name'], $v ? variant_label($v) : null,
+                    ($v['image'] ?? null) ?: $p['image'], $price, $qty]);
                 $takeStock->execute([$qty, $p['id']]);
+                if ($v) {
+                    $takeVariantStock->execute([$qty, $v['id']]);
+                }
+            }
+            if ($credit) {
+                $pdo->prepare("UPDATE trade_ins SET status = 'applied', order_id = ? WHERE id = ?")->execute([$orderId, $tradeIn['id']]);
             }
             $pdo->commit();
             cart_clear();
+            foreach ($items as [$p, $v]) {
+                if ($v) sync_product_from_variants((int) $p['id']);   // the "from" price may have changed
+            }
+            if ($total === 0) {
+                mark_order_paid($orderId, $form['payment']);          // fully covered by trade-in credit
+                redirect('order.php', ['id' => $orderId, 'placed' => 1]);
+            }
 
             if ($form['payment'] === 'card') {
                 // Send the customer to Paystack's secure page; they come back to paystack-callback.php
@@ -89,13 +132,18 @@ if (is_post()) {
         } catch (RuntimeException $ex) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             flash('error', $ex->getMessage() . ' Your cart has been updated.');
-            foreach (cart_raw() as $pid => $qty) cart_set((int) $pid, $qty); // clamp to current stock
+            foreach (cart_raw() as $key => $qty) cart_set((string) $key, $qty); // clamp to current stock
             redirect('cart.php');
         }
     }
 }
 
 $fee = delivery_fee($form['delivery'], $cart['subtotal']);
+$credit = 0;
+foreach ($tradeIns as $t) {
+    if ((string) $t['id'] === $form['trade_in'] && (int) $t['offer'] <= $cart['subtotal']) $credit = (int) $t['offer'];
+}
+$eta = delivery_estimate($form['state']);
 $pageTitle = 'Checkout';
 require __DIR__ . '/partials/header.php';
 
@@ -113,7 +161,7 @@ $field = function (string $name, string $label, string $type = 'text', string $e
         <h1>Checkout</h1>
     </div>
 
-    <form method="post" class="cart-layout" novalidate data-checkout data-subtotal="<?= $cart['subtotal'] ?>" data-fee-door="<?= delivery_fee('door', $cart['subtotal']) ?>" data-fee-pickup="<?= delivery_fee('pickup', $cart['subtotal']) ?>">
+    <form method="post" class="cart-layout" novalidate data-checkout data-subtotal="<?= $cart['subtotal'] ?>" data-fee-door="<?= delivery_fee('door', $cart['subtotal']) ?>" data-fee-pickup="<?= delivery_fee('pickup', $cart['subtotal']) ?>" data-credit="<?= $credit ?>">
         <?= csrf_field() ?>
         <div class="stack">
             <section class="card checkout-card">
@@ -140,15 +188,37 @@ $field = function (string $name, string $label, string $type = 'text', string $e
                     <label class="radio-card">
                         <input type="radio" name="delivery" value="door" <?= $form['delivery'] === 'door' ? 'checked' : '' ?>>
                         <span class="ico"><?= icon('truck') ?></span>
-                        <span><strong>Door delivery</strong><span><?= $cart['subtotal'] >= config('delivery')['free_threshold'] ? 'Free on this order' : money(config('delivery')['door']) ?> · 2–5 days</span></span>
+                        <span><strong>Door delivery</strong><span><?= $cart['subtotal'] >= config('delivery')['free_threshold'] ? 'Free on this order' : money(config('delivery')['door']) ?> · <span data-eta><?= e($eta['label']) ?></span></span></span>
                     </label>
                     <label class="radio-card">
                         <input type="radio" name="delivery" value="pickup" <?= $form['delivery'] === 'pickup' ? 'checked' : '' ?>>
                         <span class="ico"><?= icon('map-pin') ?></span>
-                        <span><strong>Pickup station</strong><span><?= money(config('delivery')['pickup']) ?> · collect when ready</span></span>
+                        <span><strong>Pickup station</strong><span><?= money(config('delivery')['pickup']) ?> · ready to collect when it arrives</span></span>
                     </label>
                 </div>
             </section>
+
+            <?php if ($tradeIns): ?>
+            <section class="card checkout-card">
+                <h2 class="step-title"><span class="step-num"><?= icon('refresh', 'icon icon-sm') ?></span> Trade-in credit</h2>
+                <div class="radio-cards">
+                    <?php foreach ($tradeIns as $t): $fits = (int) $t['offer'] <= $cart['subtotal']; ?>
+                    <label class="radio-card<?= $fits ? '' : ' is-disabled' ?>">
+                        <input type="radio" name="trade_in" value="<?= (int) $t['id'] ?>" data-credit="<?= (int) $t['offer'] ?>" <?= (string) $t['id'] === $form['trade_in'] ? 'checked' : '' ?> <?= $fits ? '' : 'disabled' ?>>
+                        <span class="ico"><?= icon('refresh') ?></span>
+                        <span><strong><?= money((int) $t['offer']) ?> off</strong><span><?= e($t['model_name']) ?><?= $t['storage'] ? ' · ' . e($t['storage']) : '' ?><?= $fits ? '' : '<br>Needs an order of ' . money((int) $t['offer']) . ' or more' ?></span></span>
+                    </label>
+                    <?php endforeach; ?>
+                    <label class="radio-card">
+                        <input type="radio" name="trade_in" value="" data-credit="0" <?= $form['trade_in'] === '' ? 'checked' : '' ?>>
+                        <span class="ico"><?= icon('x') ?></span>
+                        <span><strong>Not this time</strong><span>Keep your credit for a later order</span></span>
+                    </label>
+                </div>
+                <?php if (isset($errors['trade_in'])): ?><span class="field-error"><?= e($errors['trade_in']) ?></span><?php endif; ?>
+                <p class="hint">Hand your device to the rider when this order arrives. We check it matches what you told us.</p>
+            </section>
+            <?php endif; ?>
 
             <section class="card checkout-card">
                 <h2 class="step-title"><span class="step-num">3</span> Payment</h2>
@@ -182,14 +252,15 @@ $field = function (string $name, string $label, string $type = 'text', string $e
             <?php foreach ($cart['lines'] as $line): ?>
                 <div class="mini-line">
                     <img src="<?= e(image_url($line['product']['image'])) ?>" alt="">
-                    <div><strong><?= e($line['product']['name']) ?></strong><span>Qty <?= $line['qty'] ?></span></div>
+                    <div><strong><?= e($line['product']['name']) ?></strong><span><?= $line['label'] ? e($line['label']) . ' · ' : '' ?>Qty <?= $line['qty'] ?></span></div>
                     <span style="font-weight:700;color:var(--ink)"><?= money($line['total']) ?></span>
                 </div>
             <?php endforeach; ?>
             <div class="divider"></div>
             <div class="sum-row"><span>Subtotal</span><span><?= money($cart['subtotal']) ?></span></div>
             <div class="sum-row"><span>Delivery</span><span data-fee><?= $fee ? money($fee) : 'Free' ?></span></div>
-            <div class="sum-row total"><span>Total</span><span data-total><?= money($cart['subtotal'] + $fee) ?></span></div>
+            <div class="sum-row credit-row" data-credit-row <?= $credit ? '' : 'hidden' ?>><span>Trade-in credit</span><span data-credit-amount>−<?= money($credit) ?></span></div>
+            <div class="sum-row total"><span>Total</span><span data-total><?= money($cart['subtotal'] + $fee - $credit) ?></span></div>
             <button class="btn btn-primary btn-block btn-lg" type="submit" <?= $methods ? '' : 'disabled' ?>>Place order</button>
             <p class="hint" style="text-align:center">Card payments open on Paystack’s secure page. Bank transfers are confirmed by our team.</p>
         </aside>

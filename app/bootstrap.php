@@ -34,6 +34,7 @@ require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/cart.php';
 require __DIR__ . '/payments.php';
+require __DIR__ . '/catalog.php';
 
 /** Shared PDO connection (created on first use). */
 function db(): PDO

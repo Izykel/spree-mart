@@ -7,7 +7,7 @@ Photos were cropped to 800×800. Prices and specs in the demo data are illustrat
 | File | Unsplash photo |
 |---|---|
 | `iphone-18-pro-max-orange.jpg`, `categories/phones.jpg` | https://unsplash.com/photos/two-orange-smartphones-on-an-orange-background-X4S-G_Q9U9g |
-| `iphone-18-pro-silver.jpg` | https://unsplash.com/photos/back-of-a-silver-smartphone-with-three-cameras-oLZ2htMNhbA |
+| `iphone-18-pro-silver.jpg` | Olgierd Rudak, CC BY-SA 4.0, cropped: https://commons.wikimedia.org/wiki/File:Apple_iPhone_18_Pro_(2026-11-13)_2.jpg |
 | `ipad-pro-11.jpg` | https://unsplash.com/photos/two-ipads-side-by-side-on-a-blue-surface-S8Y4GCoVU1E |
 | `ipad-air-11.jpg` | https://unsplash.com/photos/a-tablet-displaying-a-blue-abstract-wallpaper-RVHtHpedipQ |
 | `airpods-max.jpg` | https://unsplash.com/photos/white-wireless-headphones-on-white-table-ax23KYiUdJc |

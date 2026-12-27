@@ -22,6 +22,8 @@
             <h2>Shop</h2>
             <a href="<?= e(url('shop.php')) ?>">All products</a>
             <a href="<?= e(url('shop.php', ['flash' => 1])) ?>">Flash sales</a>
+            <a href="<?= e(url('swap.php')) ?>">Trade in (Swap)</a>
+            <a href="<?= e(url('index.php')) ?>#gift-finder">Gift picks</a>
             <?php foreach (array_slice(categories(), 0, 3) as $cat): ?>
                 <a href="<?= e(url('shop.php', ['category' => $cat['slug']])) ?>"><?= e($cat['name']) ?></a>
             <?php endforeach; ?>
@@ -44,6 +46,6 @@
     </div>
 </footer>
 
-<script src="<?= e(url('assets/js/app.js')) ?>" defer></script>
+<script src="<?= e(url('assets/js/app.js')) ?>?v=<?= filemtime(PUBLIC_ROOT . '/assets/js/app.js') ?>" defer></script>
 </body>
 </html>

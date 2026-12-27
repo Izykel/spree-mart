@@ -18,7 +18,7 @@ $q = is_string($q) ? $q : '';
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>?v=<?= filemtime(PUBLIC_ROOT . '/assets/css/app.css') ?>">
 </head>
 <body class="<?= e($bodyClass ?? '') ?>">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -88,6 +88,8 @@ $q = is_string($q) ? $q : '';
         <div class="container cat-nav-row">
             <a href="<?= e(url('shop.php')) ?>" class="<?= $activeCategory === 'all' ? 'active' : '' ?>">All products</a>
             <a href="<?= e(url('shop.php', ['flash' => 1])) ?>" class="flash-link <?= $activeCategory === 'flash' ? 'active' : '' ?>"><?= icon('bolt', 'icon icon-sm') ?> Flash sales</a>
+            <a href="<?= e(url('swap.php')) ?>" class="<?= $activeCategory === 'swap' ? 'active' : '' ?>"><?= icon('swap', 'icon icon-sm') ?> Swap</a>
+            <a href="<?= e(url('index.php')) ?>#gift-finder"><?= icon('gift', 'icon icon-sm') ?> Gift picks</a>
             <?php foreach (categories() as $cat): ?>
                 <a href="<?= e(url('shop.php', ['category' => $cat['slug']])) ?>" class="<?= $activeCategory === $cat['slug'] ? 'active' : '' ?>"><?= e($cat['name']) ?></a>
             <?php endforeach; ?>

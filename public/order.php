@@ -81,13 +81,16 @@ require __DIR__ . '/partials/header.php';
             <?php foreach ($items as $it): ?>
                 <div class="mini-line">
                     <img src="<?= e(image_url($it['image'])) ?>" alt="">
-                    <div><strong><?= e($it['name']) ?></strong><span><?= (int) $it['quantity'] ?> × <?= money((int) $it['price']) ?></span></div>
+                    <div><strong><?= e($it['name']) ?></strong><span><?= $it['variant_label'] ? e($it['variant_label']) . ' · ' : '' ?><?= (int) $it['quantity'] ?> × <?= money((int) $it['price']) ?></span></div>
                     <span style="font-weight:700"><?= money((int) $it['price'] * (int) $it['quantity']) ?></span>
                 </div>
             <?php endforeach; ?>
             <div class="divider"></div>
             <div class="sum-row"><span>Subtotal</span><span><?= money((int) $order['subtotal']) ?></span></div>
             <div class="sum-row"><span>Delivery (<?= $order['delivery_method'] === 'pickup' ? 'pickup station' : 'door' ?>)</span><span><?= $order['delivery_fee'] ? money((int) $order['delivery_fee']) : 'Free' ?></span></div>
+            <?php if ((int) $order['trade_in_credit'] > 0): ?>
+                <div class="sum-row credit-row"><span>Trade-in credit</span><span>−<?= money((int) $order['trade_in_credit']) ?></span></div>
+            <?php endif; ?>
             <div class="sum-row total"><span>Total</span><span><?= money((int) $order['total']) ?></span></div>
         </section>
 

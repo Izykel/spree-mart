@@ -54,7 +54,9 @@ require __DIR__ . '/../partials/header.php';
                             </td>
                             <td><?= e($p['category_name'] ?? '—') ?></td>
                             <td>
-                                <strong><?= money((int) $p['price']) ?></strong>
+                                <?php $opts = variant_summary($p); ?>
+                                <strong><?= $opts && $opts['min'] < $opts['max'] ? 'From ' : '' ?><?= money((int) $p['price']) ?></strong>
+                                <?php if ($opts): ?><div class="hint"><?= $opts['count'] ?> options</div><?php endif; ?>
                                 <?php if (discount_percent($p)): ?><div class="hint">-<?= discount_percent($p) ?>%</div><?php endif; ?>
                             </td>
                             <td>
@@ -64,6 +66,7 @@ require __DIR__ . '/../partials/header.php';
                             <td>
                                 <div class="row-actions">
                                     <a class="btn btn-ghost btn-sm" href="<?= e(url('admin/product.php', ['id' => $p['id']])) ?>"><?= icon('edit', 'icon icon-sm') ?> Edit</a>
+                                    <a class="btn btn-ghost btn-sm" href="<?= e(url('admin/variants.php', ['product' => $p['id']])) ?>"><?= icon('tag', 'icon icon-sm') ?> Options</a>
                                     <form action="<?= e(url('admin/delete.php')) ?>" method="post" data-confirm="Delete “<?= e($p['name']) ?>”? This cannot be undone.">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">

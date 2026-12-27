@@ -5,7 +5,7 @@ CREATE DATABASE IF NOT EXISTS spreemart CHARACTER SET utf8mb4 COLLATE utf8mb4_un
 USE spreemart;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS bank_accounts, login_attempts, order_items, orders, products, categories, users;
+DROP TABLE IF EXISTS trade_ins, trade_in_models, product_variants, bank_accounts, login_attempts, order_items, orders, products, categories, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE users (

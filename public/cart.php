@@ -3,15 +3,27 @@ require __DIR__ . '/../app/bootstrap.php';
 
 if (is_post()) {
     verify_csrf();
-    $id = (int) input('product_id');
     $qty = max(0, (int) input('qty', '1'));
 
     switch (input('action')) {
         case 'add':
-            $before = cart_raw()[$id] ?? 0;
-            cart_add($id, max(1, $qty));
-            $after = cart_raw()[$id] ?? 0;
-            if ($after > $before) {
+            $pid = (int) input('product_id');
+            $vid = (int) input('variant_id') ?: null;
+            if (!$vid && product_variants($pid)) {
+                // Card buttons on products with options lead to the product page to choose one
+                $slug = db()->prepare('SELECT slug FROM products WHERE id = ?');
+                $slug->execute([$pid]);
+                flash('info', 'Choose an option first.');
+                redirect('product.php', ['slug' => (string) $slug->fetchColumn()]);
+            }
+            $key = cart_key($pid, $vid);
+            $before = cart_raw()[$key] ?? 0;
+            $stock = cart_item_stock($pid, $vid);
+            cart_add($pid, $vid, max(1, $qty));
+            $after = cart_raw()[$key] ?? 0;
+            if ($stock === null) {
+                flash('error', 'Sorry, that item isn’t available any more.');
+            } elseif ($after > $before) {
                 flash('success', 'Added to your cart.');
             } else {
                 flash('error', 'Sorry, no more stock is available for that item.');
@@ -21,10 +33,10 @@ if (is_post()) {
             }
             break;
         case 'update':
-            cart_set($id, $qty);
+            cart_set(input('item'), $qty);
             break;
         case 'remove':
-            cart_set($id, 0);
+            cart_set(input('item'), 0);
             flash('success', 'Item removed from your cart.');
             break;
     }
@@ -62,11 +74,12 @@ require __DIR__ . '/partials/header.php';
     <?php else: ?>
         <div class="cart-layout">
             <div class="card cart-list">
-                <?php foreach ($cart['lines'] as $line): $p = $line['product']; $href = url('product.php', ['slug' => $p['slug']]); ?>
+                <?php foreach ($cart['lines'] as $line): $p = $line['product']; $href = url('product.php', array_filter(['slug' => $p['slug'], 'v' => $line['variant']['id'] ?? null])); ?>
                     <div class="cart-line">
                         <a href="<?= e($href) ?>"><img src="<?= e(image_url($p['image'])) ?>" alt=""></a>
                         <div>
                             <a class="cart-line-name" href="<?= e($href) ?>"><?= e($p['name']) ?></a>
+                            <?php if ($line['label']): ?><span class="cart-line-option"><?= e($line['label']) ?></span><?php endif; ?>
                             <div class="cart-line-meta">
                                 <?php if ((int) $p['stock'] <= 10): ?>
                                     <span class="pill pill-warn">Only <?= (int) $p['stock'] ?> left</span>
@@ -79,7 +92,7 @@ require __DIR__ . '/partials/header.php';
                                 <form action="<?= e(url('cart.php')) ?>" method="post">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="update">
-                                    <input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>">
+                                    <input type="hidden" name="item" value="<?= e($line['key']) ?>">
                                     <div class="qty qty-sm" data-autosubmit>
                                         <button type="button" data-step="-1" aria-label="Decrease quantity"><?= icon('minus', 'icon icon-sm') ?></button>
                                         <input type="number" name="qty" value="<?= $line['qty'] ?>" min="1" max="<?= (int) $p['stock'] ?>" aria-label="Quantity">
@@ -90,7 +103,7 @@ require __DIR__ . '/partials/header.php';
                                 <form action="<?= e(url('cart.php')) ?>" method="post">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="remove">
-                                    <input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>">
+                                    <input type="hidden" name="item" value="<?= e($line['key']) ?>">
                                     <button class="remove-btn" type="submit"><?= icon('trash', 'icon icon-sm') ?> Remove</button>
                                 </form>
                             </div>

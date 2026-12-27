@@ -6,6 +6,8 @@ $q = input('q');
 $categorySlug = input('category');
 $flashOnly = input('flash') === '1';
 $inStock = input('instock') === '1';
+$giftFor = array_key_exists(input('for'), gift_personas()) ? input('for') : '';
+$budget = array_key_exists(input('budget'), gift_budgets()) ? input('budget') : '';
 $sort = input('sort', 'popular');
 $page = max(1, (int) input('page', '1'));
 $perPage = 12;
@@ -45,6 +47,16 @@ if ($flashOnly) {
 if ($inStock) {
     $where[] = 'p.stock > 0';
 }
+if ($giftFor !== '') {
+    $where[] = 'FIND_IN_SET(?, p.gift_for)';
+    $params[] = $giftFor;
+}
+if ($budget !== '') {
+    [, $min, $max] = gift_budgets()[$budget];
+    $where[] = 'p.price >= ?' . ($max !== null ? ' AND p.price < ?' : '');
+    $params[] = $min;
+    if ($max !== null) $params[] = $max;
+}
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 $from = "FROM products p LEFT JOIN categories c ON c.id = p.category_id $whereSql";
 
@@ -62,13 +74,17 @@ $products = $stmt->fetchAll();
 $counts = db()->query('SELECT category_id, COUNT(*) n FROM products GROUP BY category_id')->fetchAll(PDO::FETCH_KEY_PAIR);
 
 // Keep the current filters when building links
-$state = array_filter(['q' => $q, 'category' => $category['slug'] ?? '', 'flash' => $flashOnly ? 1 : '', 'instock' => $inStock ? 1 : '', 'sort' => $sort !== 'popular' ? $sort : '']);
+$state = array_filter(['q' => $q, 'category' => $category['slug'] ?? '', 'flash' => $flashOnly ? 1 : '', 'instock' => $inStock ? 1 : '', 'for' => $giftFor, 'budget' => $budget, 'sort' => $sort !== 'popular' ? $sort : '']);
 $link = fn (array $changes) => url('shop.php', array_filter(array_merge($state, $changes), fn ($v) => $v !== '' && $v !== null));
 
 if ($q !== '') {
     $heading = 'Results for “' . $q . '”';
 } elseif ($flashOnly) {
     $heading = 'Flash sales';
+} elseif ($giftFor !== '' && !$category) {
+    $heading = 'Gifts for: ' . gift_personas()[$giftFor][0];
+} elseif ($budget !== '' && !$category) {
+    $heading = 'Gifts ' . lcfirst(gift_budgets()[$budget][0]);
 } else {
     $heading = $category['name'] ?? 'All products';
 }
@@ -108,6 +124,22 @@ require __DIR__ . '/partials/header.php';
                     <a href="<?= e($link(['instock' => $inStock ? '' : 1])) ?>" class="<?= $inStock ? 'active' : '' ?>">In stock only</a>
                 </div>
             </div>
+            <div>
+                <h2>Shopping for</h2>
+                <div class="filter-list">
+                    <?php foreach (gift_personas() as $key => [$label]): ?>
+                        <a href="<?= e($link(['for' => $giftFor === $key ? '' : $key, 'page' => ''])) ?>" class="<?= $giftFor === $key ? 'active' : '' ?>"><?= e($label) ?></a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <div>
+                <h2>Spending</h2>
+                <div class="filter-list">
+                    <?php foreach (gift_budgets() as $key => [$label]): ?>
+                        <a href="<?= e($link(['budget' => $budget === (string) $key ? '' : $key, 'page' => ''])) ?>" class="<?= $budget === (string) $key ? 'active' : '' ?>"><?= e($label) ?></a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
         </aside>
 
         <section>
@@ -127,12 +159,14 @@ require __DIR__ . '/partials/header.php';
                 </form>
             </div>
 
-            <?php if ($q !== '' || $category || $flashOnly || $inStock): ?>
+            <?php if ($q !== '' || $category || $flashOnly || $inStock || $giftFor !== '' || $budget !== ''): ?>
                 <div class="chip-row" style="margin-bottom:16px">
                     <?php if ($q !== ''): ?><a class="chip" href="<?= e($link(['q' => ''])) ?>">“<?= e($q) ?>” <?= icon('x', 'icon icon-xs') ?></a><?php endif; ?>
                     <?php if ($category): ?><a class="chip" href="<?= e($link(['category' => ''])) ?>"><?= e($category['name']) ?> <?= icon('x', 'icon icon-xs') ?></a><?php endif; ?>
                     <?php if ($flashOnly): ?><a class="chip" href="<?= e($link(['flash' => ''])) ?>">Flash sale <?= icon('x', 'icon icon-xs') ?></a><?php endif; ?>
                     <?php if ($inStock): ?><a class="chip" href="<?= e($link(['instock' => ''])) ?>">In stock <?= icon('x', 'icon icon-xs') ?></a><?php endif; ?>
+                    <?php if ($giftFor !== ''): ?><a class="chip" href="<?= e($link(['for' => ''])) ?>">For: <?= e(gift_personas()[$giftFor][0]) ?> <?= icon('x', 'icon icon-xs') ?></a><?php endif; ?>
+                    <?php if ($budget !== ''): ?><a class="chip" href="<?= e($link(['budget' => ''])) ?>"><?= e(gift_budgets()[$budget][0]) ?> <?= icon('x', 'icon icon-xs') ?></a><?php endif; ?>
                     <a class="link" style="font-size:13px;align-self:center;margin-left:6px" href="<?= e(url('shop.php')) ?>">Clear all</a>
                 </div>
             <?php endif; ?>

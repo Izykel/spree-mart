@@ -23,7 +23,12 @@ $form = [
     'old_price'   => input('old_price', cents_to_input(isset($product['old_price']) ? (int) $product['old_price'] : null)),
     'stock'       => input('stock', (string) ($product['stock'] ?? '')),
     'is_flash'    => is_post() ? isset($_POST['is_flash']) : (bool) ($product['is_flash'] ?? false),
+    'is_new'      => is_post() ? isset($_POST['is_new']) : (bool) ($product['is_new'] ?? false),
+    'gift_for'    => is_post()
+        ? array_values(array_intersect(array_keys(gift_personas()), (array) ($_POST['gift_for'] ?? [])))
+        : gift_tags($product ?? []),
 ];
+$hasOptions = $product && product_variants((int) $product['id']);
 $errors = [];
 
 if (is_post()) {
@@ -79,17 +84,19 @@ if (is_post()) {
             $form['name'], $slug, $form['brand'] ?: null, $form['description'],
             $priceCents, $oldCents,
             (int) $form['stock'], $imagePath, $form['is_flash'] ? 1 : 0,
+            $form['is_new'] ? 1 : 0, $form['gift_for'] ? implode(',', $form['gift_for']) : null,
         ];
         if ($product) {
-            db()->prepare('UPDATE products SET category_id=?, name=?, slug=?, brand=?, description=?, price=?, old_price=?, stock=?, image=?, is_flash=? WHERE id=?')
+            db()->prepare('UPDATE products SET category_id=?, name=?, slug=?, brand=?, description=?, price=?, old_price=?, stock=?, image=?, is_flash=?, is_new=?, gift_for=? WHERE id=?')
                 ->execute([...$values, $id]);
+            sync_product_from_variants($id);   // products with options keep their option prices and stock
             // Remove the old uploaded file if it was replaced
             if ($product['image'] !== $imagePath && str_starts_with((string) $product['image'], 'uploads/')) {
                 @unlink(PUBLIC_ROOT . '/' . $product['image']);
             }
             flash('success', 'Product updated.');
         } else {
-            db()->prepare('INSERT INTO products (category_id, name, slug, brand, description, price, old_price, stock, image, is_flash) VALUES (?,?,?,?,?,?,?,?,?,?)')
+            db()->prepare('INSERT INTO products (category_id, name, slug, brand, description, price, old_price, stock, image, is_flash, is_new, gift_for) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
                 ->execute($values);
             flash('success', 'Product added. It’s live in the store.');
         }
@@ -114,7 +121,12 @@ require __DIR__ . '/../partials/header.php';
     <div class="admin-main">
         <div class="admin-head">
             <div><h1><?= $product ? 'Edit product' : 'Add a product' ?></h1></div>
-            <?php if ($product): ?><a class="btn btn-ghost" href="<?= e(url('product.php', ['slug' => $product['slug']])) ?>">View in store</a><?php endif; ?>
+            <?php if ($product): ?>
+                <div class="row-actions">
+                    <a class="btn btn-ghost" href="<?= e(url('admin/variants.php', ['product' => $product['id']])) ?>">Colours &amp; options</a>
+                    <a class="btn btn-ghost" href="<?= e(url('product.php', ['slug' => $product['slug']])) ?>">View in store</a>
+                </div>
+            <?php endif; ?>
         </div>
 
         <form class="card admin-form" method="post" enctype="multipart/form-data" novalidate>
@@ -145,7 +157,23 @@ require __DIR__ . '/../partials/header.php';
                 <div class="field" style="align-content:end">
                     <label class="check" style="height:48px"><input type="checkbox" name="is_flash" value="1" <?= $form['is_flash'] ? 'checked' : '' ?>> Include in flash sales</label>
                 </div>
+                <?php if ($hasOptions): ?>
+                    <p class="hint span-2"><?= icon('tag', 'icon icon-xs') ?> This product is sold in options, so its price and stock come from <a class="link" href="<?= e(url('admin/variants.php', ['product' => $product['id']])) ?>">Colours &amp; options</a>. Changes here are replaced by those.</p>
+                <?php endif; ?>
+                <div class="field" style="align-content:end">
+                    <label class="check" style="height:48px"><input type="checkbox" name="is_new" value="1" <?= $form['is_new'] ? 'checked' : '' ?>> Show a “New” badge</label>
+                </div>
             </div>
+
+            <fieldset class="field gift-tags">
+                <legend>Gift picks: who would love this?</legend>
+                <div class="chip-row">
+                    <?php foreach (gift_personas() as $key => [$label, $ico]): ?>
+                        <label class="check-chip"><input type="checkbox" name="gift_for[]" value="<?= e($key) ?>" <?= in_array($key, $form['gift_for'], true) ? 'checked' : '' ?>> <?= icon($ico, 'icon icon-xs') ?> <?= e($label) ?></label>
+                    <?php endforeach; ?>
+                </div>
+                <span class="hint">Leave all unticked to keep it out of the gift finder.</span>
+            </fieldset>
 
             <div class="field<?= isset($errors['image']) ? ' has-error' : '' ?>">
                 <label for="image">Product image</label>
